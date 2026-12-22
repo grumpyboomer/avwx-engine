@@ -10,6 +10,7 @@ from datetime import datetime
 
 # library
 import pytest
+import time_machine
 
 # module
 from avwx import structs
@@ -70,6 +71,24 @@ def test_time(time: str) -> None:
     assert ret_time.dt.hour == int(time[:2])
     assert ret_time.dt.minute == int(time[2:])
     assert ret_time.dt.second == 0
+
+
+@pytest.mark.parametrize(
+    ("now", "time", "day"),
+    [
+        ("2026-03-01 00:10Z", "2350", 28),
+        ("2026-03-01 00:10Z", "0005", 1),
+        ("2026-03-01 12:10Z", "1215", 1),
+        ("2026-03-01 12:10Z", "1330", 28),
+    ],
+)
+def test_time_previous_day(now: str, time: str, day: int) -> None:
+    """A time that is still ahead should be from the previous day."""
+    with time_machine.travel(now, tick=False):
+        ret_time = pirep._time(time)
+    assert ret_time is not None
+    assert ret_time.dt is not None
+    assert ret_time.dt.day == day
 
 
 def test_not_time() -> None:

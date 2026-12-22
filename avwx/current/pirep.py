@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from contextlib import suppress
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 # module
@@ -160,7 +161,11 @@ def _location(item: str) -> Location | None:
 
 def _time(item: str | None, target: date | None = None) -> Timestamp | None:
     """Convert a time element to a Timestamp."""
-    return core.make_timestamp(item, time_only=True, target_date=target)
+    time = core.make_timestamp(item, time_only=True, target_date=target)
+    # Only hhmm is given, so a time that is still ahead was reported yesterday
+    if target is None and time and time.dt and time.dt > datetime.now(tz=timezone.utc) + timedelta(hours=1):
+        time.dt -= timedelta(days=1)
+    return time
 
 
 def _altitude(item: str) -> Number | str | None:
